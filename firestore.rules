@@ -1,0 +1,86 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+    function isAdmin() {
+      // Assumes user documents have a 'role' field set to 'admin'.
+      return request.auth != null &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      allow create: if isOwner(userId);
+      allow read, update: if isOwner(userId) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // --- Wishlist Collection ---
+    match /wishlist/{wishlistItemId} {
+        allow create: if isOwner(request.resource.data.userId);
+        allow read, delete: if isOwner(resource.data.userId);
+    }
+
+    // --- Cart Collection ---
+    match /cart/{cartItemId} {
+        allow create: if isOwner(request.resource.data.userId);
+        allow read, update, delete: if isOwner(resource.data.userId);
+    }
+
+    // --- Carbon Entries Collection ---
+    match /carbonEntries/{entryId} {
+      allow create: if isOwner(request.resource.data.userId);
+      allow read, update, delete: if isOwner(resource.data.userId);
+    }
+    
+    // --- Orders Collection ---
+    match /orders/{orderId} {
+        allow create: if isOwner(request.resource.data.userId);
+        allow read, update, delete: if isAdmin() || isOwner(resource.data.userId);
+    }
+
+    // --- Public Content ---
+    // Readable by anyone, writable only by admins.
+    match /articles/{articleId} {
+        allow read: if true;
+        allow write: if isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow read: if true;
+      allow update: if request.auth != null; // Allows users to join/leave
+      allow create, delete: if isAdmin();
+    }
+
+    match /recipes/{recipeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /ecoProducts/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /ecoTravelTips/{tipId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /challenges/{challengeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /certifications/{certificationId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
